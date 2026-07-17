@@ -1,0 +1,2034 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Adjusted Trial Balance → Financial Statements</title>
+  <style>
+    :root {
+      --ink: #1f2933;
+      --muted: #5f6b76;
+      --line: #7d8790;
+      --workspace: #73777b;
+      --panel-shadow: 0 8px 24px rgba(22, 28, 33, 0.16);
+      --trial: #e7e7df;
+      --trial-strong: #c9ccc9;
+      --income: #f3f0e4;
+      --income-strong: #d3d0c6;
+      --retained: #f3f0e4;
+      --retained-strong: #d3d0c6;
+      --balance: #f3f0e4;
+      --balance-strong: #d3d0c6;
+      --accent: #1f6e8c;
+      --accent-dark: #174f65;
+      --danger: #a33131;
+      --danger-bg: #fff0f0;
+      --success: #216a42;
+      --success-bg: #edf9f1;
+      --warning: #8a5b09;
+      --warning-bg: #fff8df;
+      --white: #ffffff;
+      --focus: 0 0 0 3px rgba(31, 110, 140, 0.24);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--workspace);
+      font-family: Tahoma, "MS Sans Serif", Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    button, input { font: inherit; }
+
+    button {
+      color: inherit;
+    }
+
+    .app-shell {
+      height: 100vh;
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr);
+    }
+
+    .topbar {
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 8px 14px;
+      background: #d5d7d8;
+      border-top: 1px solid #f7f8f8;
+      border-bottom: 2px solid #555b60;
+      box-shadow: inset 0 -1px 0 #9da1a4;
+      z-index: 20;
+    }
+
+    .brand {
+      min-width: 280px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--ink);
+      border-radius: 4px;
+      background: var(--white);
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.2;
+      letter-spacing: 0.01em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .toolbar {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      padding: 2px;
+      border: 1px solid #aeb7bf;
+      border-radius: 1px;
+      background: #b9bdbe;
+    }
+
+    .segmented button {
+      border: 0;
+      border-radius: 0;
+      padding: 6px 10px;
+      background: transparent;
+      color: #4e5963;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .segmented button[aria-pressed="true"] {
+      color: var(--white);
+      background: var(--accent-dark);
+      box-shadow: 0 1px 3px rgba(0,0,0,.18);
+    }
+
+    .tool-button {
+      min-height: 32px;
+      border: 1px solid #5f666b;
+      border-radius: 1px;
+      padding: 6px 10px;
+      background: linear-gradient(#f4f4f2, #c9cccd);
+      font-size: 12px;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    .tool-button:hover { background: linear-gradient(#ffffff, #d8dadb); }
+    .tool-button:focus-visible { outline: none; box-shadow: var(--focus); }
+    .tool-button:disabled { opacity: .42; cursor: not-allowed; }
+    .tool-button.primary { border-color: #173e4e; color: #fff; background: linear-gradient(#2a708a, #174f65); }
+    .tool-button.primary:hover { background: linear-gradient(#347e99, #1b596f); }
+
+    .flowbar {
+      min-height: 42px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 14px;
+      background: #bfc2c3;
+      border-bottom: 1px solid #555b60;
+      z-index: 15;
+    }
+
+    .workflow {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .workflow-step {
+      padding: 4px 8px;
+      border: 1px solid #aeb7bf;
+      border-radius: 1px;
+      background: #fff;
+      color: #46515b;
+      font: inherit;
+      font-weight: 800;
+      cursor: default;
+    }
+
+    button.workflow-step { cursor: pointer; }
+
+    button.workflow-step:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-dark); }
+    button.workflow-step:focus-visible { outline: none; box-shadow: var(--focus); }
+    .workflow-step.active { border-color: var(--accent-dark); background: var(--accent-dark); color: #fff; }
+    .workflow-step.complete:not(.active) { border-color: var(--success); background: var(--success-bg); color: var(--success); }
+    .workflow-step.needs-review:not(.active) { border-color: var(--warning); background: var(--warning-bg); color: var(--warning); }
+    .workflow-step:disabled { opacity: .5; cursor: not-allowed; }
+
+    .workflow-arrow { color: #707b85; }
+
+    .flow-message {
+      min-width: 0;
+      color: #44515c;
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 190px;
+    }
+
+    .progress-track {
+      width: 120px;
+      height: 7px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #cfd5da;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      background: var(--success);
+      transition: width .18s ease;
+    }
+
+    .progress-label {
+      color: #4d5963;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .workspace {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(330px, 31vw) minmax(860px, 1fr);
+      gap: 10px;
+      padding: 10px;
+      overflow: hidden;
+    }
+
+    .paper-panel {
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      border: 1px solid #424a51;
+      border-radius: 0;
+      box-shadow: 3px 3px 0 rgba(35, 39, 42, .58);
+    }
+
+    .trial-panel {
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      background: var(--trial);
+    }
+
+    .panel-title {
+      padding: 12px 12px 9px;
+      text-align: center;
+      border-bottom: 1px solid var(--line);
+      background: var(--trial-strong);
+    }
+
+    .panel-title h2,
+    .statement-heading h2 {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.25;
+    }
+
+    .panel-title p,
+    .statement-heading p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .trial-tools {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border-bottom: 1px solid #adb4bb;
+      background: rgba(255,255,255,.45);
+      font-size: 11px;
+    }
+
+    .trial-tools label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .selection-note {
+      color: var(--accent-dark);
+      font-weight: 800;
+    }
+
+    .trial-scroll {
+      min-height: 0;
+      overflow: auto;
+      scrollbar-gutter: stable;
+    }
+
+    .tb-header,
+    .tb-row {
+      display: grid;
+      grid-template-columns: 22px minmax(158px, 1fr) 44px 72px 72px;
+      align-items: stretch;
+    }
+
+    .tb-header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #e5e6e2;
+      border-bottom: 1px solid var(--line);
+      color: #46515b;
+      font-size: 10px;
+      font-weight: 850;
+      text-align: center;
+    }
+
+    .tb-header > div,
+    .tb-row > div {
+      min-width: 0;
+      padding: 5px 5px;
+      border-right: 1px solid #abb2b8;
+    }
+
+    .tb-header > div:last-child,
+    .tb-row > div:last-child { border-right: 0; }
+
+    .tb-row {
+      min-height: 31px;
+      border-bottom: 1px solid #b9bec4;
+      background: rgba(255,255,255,.28);
+      font-size: 11px;
+      user-select: none;
+      transition: background .12s ease, opacity .12s ease, box-shadow .12s ease;
+    }
+
+    .tb-row:hover { background: rgba(255,255,255,.76); }
+
+    .tb-row.placed {
+      color: #65717b;
+      background: rgba(228, 236, 238, .72);
+    }
+
+    .tb-row.selected {
+      background: #d7edf6;
+      box-shadow: inset 4px 0 0 var(--accent);
+    }
+
+    .tb-row.drag-origin { opacity: .45; }
+
+    .tb-row.optional-zero { color: #727c85; }
+
+    .drag-handle {
+      display: grid;
+      place-items: center;
+      color: #68747e;
+      cursor: grab;
+      font-weight: 900;
+      touch-action: none;
+    }
+
+    .draggable { cursor: grab; }
+    .draggable:active, .drag-handle:active { cursor: grabbing; }
+    .draggable:focus-visible { outline: none; box-shadow: inset 0 0 0 3px rgba(31,110,140,.35); }
+
+    .acct-name {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow: hidden;
+      font-weight: 700;
+    }
+
+    .acct-name-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      flex: 0 0 auto;
+      width: 7px;
+      height: 7px;
+      border: 1px solid #75808a;
+      border-radius: 50%;
+      background: transparent;
+    }
+
+    .placed .status-dot { border-color: var(--success); background: var(--success); }
+
+    .acct-no {
+      display: grid;
+      place-items: center;
+      color: #53606b;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .amount-cell {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .trial-total {
+      display: grid;
+      grid-template-columns: 1fr 72px 72px;
+      align-items: center;
+      border-top: 2px solid #4b535a;
+      background: #c9ccc9;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .trial-total > div { padding: 8px 6px; }
+    .trial-total .amount-cell { border-left: 1px solid #9ea6ad; }
+
+    .statements-grid {
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: 10px;
+      justify-items: center;
+      padding: 14px clamp(20px, 6vw, 86px) 12px;
+      overflow: hidden;
+    }
+
+    .statement-panel {
+      min-width: 0;
+      min-height: 0;
+      width: min(650px, 100%);
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    .statement-panel:not(.active) { display: none; }
+
+    .stage-actions {
+      width: min(650px, 100%);
+      min-height: 58px;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 11px;
+      border: 1px solid #424a51;
+      border-radius: 0;
+      background: #d2d4d4;
+      box-shadow: 3px 3px 0 rgba(35, 39, 42, .58), inset 0 1px 0 #f6f7f7;
+    }
+
+    .stage-status { min-width: 0; text-align: center; }
+    .stage-status strong { display: block; font-size: 12px; }
+    .stage-status span { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; font-weight: 700; }
+
+    .carry-forward {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 9px;
+      padding: 9px 10px;
+      border: 1px solid var(--accent);
+      border-left-width: 4px;
+      border-radius: 0;
+      background: #eef7fa;
+      color: var(--accent-dark);
+    }
+
+    .carry-arrow { font-size: 18px; font-weight: 950; }
+    .carry-copy strong { display: block; font-size: 11px; }
+    .carry-copy span { display: block; margin-top: 2px; color: #536975; font-size: 9px; font-weight: 750; }
+    .carry-amount { font-size: 14px; font-weight: 950; font-variant-numeric: tabular-nums; }
+
+    .tb-row.current-stage-account { box-shadow: inset 3px 0 0 var(--accent); }
+    .tb-row.other-stage-account:not(.placed) { background: rgba(255,255,255,.28); }
+    .tb-row.placed-other-stage { opacity: .62; }
+
+    .income-panel { background: var(--income); }
+    .retained-panel { background: var(--retained); }
+    .balance-panel { background: var(--balance); }
+
+    .statement-heading {
+      position: relative;
+      padding: 0 10px 9px;
+      text-align: center;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .income-panel .statement-heading { background: var(--income-strong); }
+    .retained-panel .statement-heading { background: var(--retained-strong); }
+    .balance-panel .statement-heading { background: var(--balance-strong); }
+
+    .income-panel { border-top: 4px solid #8d6860; }
+    .retained-panel { border-top: 4px solid #8b7747; }
+    .balance-panel { border-top: 4px solid #59715e; }
+
+    .module-code {
+      margin: 0 -10px 9px;
+      padding: 4px 7px;
+      border-bottom: 1px solid #747a7e;
+      background: #50575c;
+      color: #f1f3f3;
+      text-align: left;
+      font-family: "Courier New", monospace;
+      font-size: 9px;
+      font-weight: 700;
+
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .formula-chip {
+      margin: 7px auto 0;
+      width: fit-content;
+      max-width: 100%;
+      padding: 4px 8px;
+      border: 1px solid rgba(50, 58, 64, .38);
+      border-radius: 0;
+      background: #e8e7df;
+      color: #48535c;
+      font-size: 10px;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .statement-scroll {
+      min-height: 0;
+      overflow: auto;
+      padding: 8px;
+      scrollbar-gutter: stable;
+    }
+
+    .statement-section {
+      margin-bottom: 8px;
+      border: 1px solid #89939b;
+      background: rgba(255,255,255,.38);
+    }
+
+    .section-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 7px;
+      border-bottom: 1px solid #a3abb2;
+      background: rgba(255,255,255,.62);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: .02em;
+      text-transform: uppercase;
+    }
+
+    .section-label small {
+      color: #66717b;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .drop-zone {
+      min-height: 54px;
+      padding: 5px;
+      outline: none;
+      transition: background .12s ease, box-shadow .12s ease;
+    }
+
+    .drop-zone:focus-visible { box-shadow: inset var(--focus); }
+
+    .drop-zone.selected-target {
+      background: rgba(31,110,140,.08);
+      box-shadow: inset 0 0 0 2px var(--accent);
+    }
+
+    .drop-zone.is-valid-target {
+      background: rgba(33,106,66,.12);
+      box-shadow: inset 0 0 0 2px var(--success);
+    }
+
+    .drop-zone.is-open-target {
+      background: rgba(31,110,140,.08);
+      box-shadow: inset 0 0 0 2px rgba(31,110,140,.5);
+    }
+
+    .drop-zone.is-hovered {
+      background: rgba(31,110,140,.16);
+      box-shadow: inset 0 0 0 3px var(--accent);
+    }
+
+    .zone-empty {
+      min-height: 38px;
+      display: grid;
+      place-items: center;
+      padding: 7px;
+      color: #717b84;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .zone-drop-pad {
+      min-height: 28px;
+      display: grid;
+      place-items: center;
+      margin-top: 4px;
+      padding: 4px 6px;
+      border: 1px dashed #8f99a1;
+      background: rgba(255,255,255,.28);
+      color: #6f7982;
+      text-align: center;
+      font-size: 9px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .zone-drop-pad:hover,
+    .drop-zone.selected-target .zone-drop-pad {
+      border-color: var(--accent);
+      background: rgba(31,110,140,.09);
+      color: var(--accent-dark);
+    }
+
+    .statement-line {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 5px;
+      min-height: 30px;
+      padding: 4px 5px 4px 7px;
+      border-bottom: 1px solid rgba(126,136,144,.52);
+      background: rgba(255,255,255,.64);
+      font-size: 11px;
+      cursor: grab;
+      user-select: none;
+      touch-action: pan-y;
+    }
+
+    .statement-line:last-child { border-bottom: 0; }
+    .statement-line:hover { background: rgba(255,255,255,.92); }
+    .statement-line.selected { box-shadow: inset 3px 0 0 var(--accent); background: #e5f3f8; }
+    .statement-line.drag-origin { opacity: .42; }
+
+    .statement-account-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 750;
+    }
+
+    .line-amount {
+      min-width: 66px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 750;
+    }
+
+    .remove-placement {
+      width: 20px;
+      height: 20px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: #77828c;
+      cursor: pointer;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .remove-placement:hover { color: var(--danger); background: #f7dddd; }
+
+    .statement-totals {
+      margin-top: 6px;
+      border: 1px solid #7f8991;
+      background: rgba(255,255,255,.62);
+    }
+
+    .total-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      min-height: 31px;
+      padding: 5px 8px;
+      border-bottom: 1px solid #aeb5ba;
+      font-size: 11px;
+    }
+
+    .total-row:last-child { border-bottom: 0; }
+    .total-row strong { font-weight: 900; }
+    .total-row.final { border-top: 2px solid #555e65; background: rgba(255,255,255,.88); font-size: 12px; }
+    .total-row .value { font-variant-numeric: tabular-nums; font-weight: 900; }
+
+    .flow-line {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 6px;
+      min-height: 37px;
+      padding: 6px 8px;
+      border: 1px solid #879199;
+      background: rgba(255,255,255,.78);
+      font-size: 11px;
+    }
+
+    .flow-line + .flow-line { border-top: 0; }
+    .flow-origin { color: #63707a; font-size: 9px; font-weight: 800; }
+    .flow-value { font-variant-numeric: tabular-nums; font-weight: 900; }
+
+    .balance-check {
+      margin-top: 7px;
+      padding: 8px;
+      border: 1px solid #879199;
+      background: rgba(255,255,255,.74);
+      font-size: 10px;
+    }
+
+    .balance-equation {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 900;
+    }
+
+    .balance-status {
+      margin-top: 5px;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .balance-status.good { color: var(--success); }
+    .balance-status.bad { color: var(--danger); }
+
+    .drag-ghost {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 1000;
+      width: 248px;
+      pointer-events: none;
+      transform: translate(-18px, -18px);
+      border: 1px solid #3e4a54;
+      border-radius: 4px;
+      padding: 8px 10px;
+      background: #fff;
+      box-shadow: 0 12px 28px rgba(0,0,0,.26);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      z-index: 1100;
+      max-width: min(620px, calc(100vw - 30px));
+      transform: translate(-50%, 18px);
+      padding: 10px 13px;
+      border: 1px solid #525c65;
+      border-radius: 7px;
+      background: #fff;
+      box-shadow: 0 10px 28px rgba(0,0,0,.26);
+      font-size: 12px;
+      font-weight: 750;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .15s ease, transform .15s ease;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.success { border-color: var(--success); background: var(--success-bg); }
+    .toast.error { border-color: var(--danger); background: var(--danger-bg); }
+    .toast.warning { border-color: var(--warning); background: var(--warning-bg); }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      display: none;
+      place-items: center;
+      padding: 22px;
+      background: rgba(17, 24, 31, .58);
+    }
+
+    .overlay.open { display: grid; }
+
+    .dialog {
+      width: min(760px, 100%);
+      max-height: min(84vh, 760px);
+      display: grid;
+      grid-template-rows: auto minmax(0,1fr) auto;
+      overflow: hidden;
+      border: 1px solid #313a41;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 24px 60px rgba(0,0,0,.34);
+    }
+
+    .dialog-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 15px;
+      border-bottom: 1px solid #c0c7cc;
+      background: #eef1f3;
+    }
+
+    .dialog-header h2 { margin: 0; font-size: 17px; }
+
+    .icon-button {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #aab3ba;
+      border-radius: 5px;
+      background: #fff;
+      cursor: pointer;
+      font-weight: 900;
+    }
+
+    .dialog-body {
+      min-height: 0;
+      overflow: auto;
+      padding: 15px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .dialog-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 10px 15px;
+      border-top: 1px solid #c0c7cc;
+      background: #f7f8f9;
+    }
+
+    .review-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .review-card {
+      padding: 10px;
+      border: 1px solid #b6bec5;
+      border-radius: 6px;
+      background: #f7f9fa;
+    }
+
+    .review-card .metric { font-size: 18px; font-weight: 950; font-variant-numeric: tabular-nums; }
+    .review-card .label { margin-top: 2px; color: #66727c; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+
+    .review-result {
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-left: 4px solid var(--accent);
+      background: #edf4f7;
+      font-weight: 800;
+    }
+
+    .review-result.success { border-color: var(--success); background: var(--success-bg); }
+    .review-result.error { border-color: var(--danger); background: var(--danger-bg); }
+
+    .issue-list {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .issue-list li { margin: 0 0 8px; }
+
+    .explain-flow {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0,1fr));
+      gap: 10px;
+      margin: 12px 0 16px;
+    }
+
+    .explain-card {
+      border: 1px solid #aab3ba;
+      border-radius: 6px;
+      padding: 11px;
+      background: #f8f9fa;
+    }
+
+    .explain-card h3 { margin: 0 0 6px; font-size: 13px; }
+    .explain-card p { margin: 0; color: #56626c; font-size: 12px; }
+
+    .treatment-list {
+      display: grid;
+      gap: 7px;
+    }
+
+    .treatment-item {
+      padding: 8px 10px;
+      border: 1px solid #c0c7cc;
+      background: #fbfcfc;
+    }
+
+    .screen-reader-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 1120px) {
+      .brand { min-width: 220px; }
+      .workspace { grid-template-columns: 330px minmax(500px, 1fr); }
+    }
+
+    @media (max-width: 820px) {
+      body { overflow: auto; }
+      .app-shell { height: auto; min-height: 100vh; grid-template-rows: auto auto auto; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .brand { min-width: 0; }
+      .toolbar { margin-left: 0; justify-content: flex-start; }
+      .flowbar { grid-template-columns: 1fr; }
+      .progress-wrap { min-width: 0; }
+      .workspace { grid-template-columns: 1fr; overflow: visible; }
+      .trial-panel { height: 62vh; }
+      .statements-grid { grid-template-columns: 1fr; grid-template-rows: auto auto; padding: 10px 0; overflow: visible; }
+      .statement-panel { min-height: 560px; }
+      .stage-actions { grid-template-columns: 1fr; }
+      .stage-actions .tool-button { width: 100%; }
+      .review-grid { grid-template-columns: repeat(2, 1fr); }
+      .explain-flow { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { overflow: visible; background: #fff; }
+      .topbar, .flowbar, .trial-panel, .stage-actions, .toast, .overlay { display: none !important; }
+      .app-shell { display: block; height: auto; }
+      .workspace { display: block; padding: 0; overflow: visible; }
+      .statements-grid { display: grid; grid-template-columns: 1fr; gap: 18px; overflow: visible; }
+      .statement-panel, .statement-panel:not(.active) { display: grid; min-height: auto; box-shadow: none; break-inside: avoid; }
+      .statement-scroll { overflow: visible; }
+      .remove-placement, .zone-empty { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">T</div>
+        <div>
+          <h1>Financial Statement Construction Lab</h1>
+          <p>Classify adjusted trial-balance accounts and watch the statements link together.</p>
+        </div>
+      </div>
+
+      <div class="toolbar" aria-label="Application controls">
+        <div class="segmented" aria-label="Practice mode">
+          <button type="button" data-mode="guided" aria-pressed="true">Guided</button>
+          <button type="button" data-mode="assessment" aria-pressed="false">Assessment</button>
+        </div>
+        <button class="tool-button" id="undoButton" type="button" disabled>Undo</button>
+        <button class="tool-button" id="resetButton" type="button">Reset</button>
+        <button class="tool-button" id="explainButton" type="button">How it flows</button>
+        <button class="tool-button" id="printButton" type="button">Print</button>
+        <button class="tool-button primary" id="checkButton" type="button">Check income statement</button>
+      </div>
+    </header>
+
+    <section class="flowbar" aria-label="Statement workflow">
+      <div class="workflow" aria-hidden="true">
+        <span class="workflow-step complete">Adjusted Trial Balance ✓</span>
+        <span class="workflow-arrow">→</span>
+        <button class="workflow-step active" type="button" data-step="0" aria-current="step">Income Statement</button>
+        <span class="workflow-arrow">→</span>
+        <button class="workflow-step" type="button" data-step="1" disabled>Retained Earnings 🔒</button>
+        <span class="workflow-arrow">→</span>
+        <button class="workflow-step" type="button" data-step="2" disabled>Balance Sheet 🔒</button>
+      </div>
+      <div class="flow-message" id="flowMessage">Drag a trial-balance row into the appropriate statement section. Click a row, then click a drop zone as an alternative.</div>
+      <div class="progress-wrap">
+        <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-label" id="progressLabel">0 of 7 placed</div>
+      </div>
+    </section>
+
+    <main class="workspace">
+      <aside class="paper-panel trial-panel" aria-labelledby="trialTitle">
+        <div class="panel-title">
+          <h2 id="trialTitle">SAK Corporation</h2>
+          <p>Adjusted Trial Balance — January 31, 20X1</p>
+        </div>
+
+        <div class="trial-tools">
+          <label><input id="showZeroToggle" type="checkbox" checked /> Show zero-balance accounts</label>
+          <span class="selection-note" id="selectionNote">No account selected</span>
+        </div>
+
+        <div class="trial-scroll">
+          <div class="tb-header" aria-hidden="true">
+            <div></div><div>Account</div><div>No.</div><div>Debit</div><div>Credit</div>
+          </div>
+          <div id="trialRows"></div>
+        </div>
+
+        <div class="trial-total">
+          <div>Adjusted trial balance totals</div>
+          <div class="amount-cell" id="trialDebitTotal">$0</div>
+          <div class="amount-cell" id="trialCreditTotal">$0</div>
+        </div>
+      </aside>
+
+      <section class="statements-grid" aria-label="Financial statement builders">
+        <article class="paper-panel statement-panel income-panel active" data-statement-step="0" aria-labelledby="incomeTitle">
+          <div class="statement-heading">
+            <div class="module-code">GL Reporting · Form IS-01 · Workpaper mode</div>
+            <h2 id="incomeTitle">SAK Corporation — Income Statement</h2>
+            <p>For the Month Ending January 31, 20X1</p>
+            <div class="formula-chip">Revenues − Expenses = Net income</div>
+          </div>
+          <div class="statement-scroll">
+
+            <section class="statement-section">
+              <div class="section-label"><span>Revenues</span><small>Temporary credit-balance accounts</small></div>
+              <div class="drop-zone" data-zone-id="is-revenue" tabindex="0" role="group" aria-label="Income statement revenue drop zone"><div class="zone-items"></div></div>
+            </section>
+
+            <section class="statement-section">
+              <div class="section-label"><span>Expenses</span><small>Temporary debit-balance accounts</small></div>
+              <div class="drop-zone" data-zone-id="is-expenses" tabindex="0" role="group" aria-label="Income statement expense drop zone"><div class="zone-items"></div></div>
+            </section>
+
+            <div class="statement-totals">
+              <div class="total-row"><strong>Total revenues</strong><span class="value" id="totalRevenue">$0</span></div>
+              <div class="total-row"><strong>Total expenses</strong><span class="value" id="totalExpenses">$0</span></div>
+              <div class="total-row final"><strong>Net income</strong><span class="value" id="netIncome">$0</span></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="paper-panel statement-panel retained-panel" data-statement-step="1" aria-labelledby="retainedTitle" aria-hidden="true">
+          <div class="statement-heading">
+            <div class="module-code">GL Reporting · Form RE-02 · Linked schedule</div>
+            <h2 id="retainedTitle">Statement of Retained Earnings</h2>
+            <p>For the Month Ending January 31, 20X1</p>
+            <div class="formula-chip">Beginning RE + Net income − Dividends = Ending RE</div>
+          </div>
+          <div class="statement-scroll">
+            <div class="carry-forward" aria-label="Net income carried forward from the income statement">
+              <div class="carry-arrow" aria-hidden="true">→</div>
+              <div class="carry-copy"><strong>Net income carried forward</strong><span>Calculated by the completed income statement—not entered again</span></div>
+              <div class="carry-amount" id="reCarryAmount">$0</div>
+            </div>
+            <section class="statement-section">
+              <div class="section-label"><span>Beginning retained earnings</span><small>Pre-closing balance</small></div>
+              <div class="drop-zone" data-zone-id="re-beginning" tabindex="0" role="group" aria-label="Beginning retained earnings drop zone"><div class="zone-items"></div></div>
+            </section>
+
+            <div class="flow-line">
+              <div><strong>Add: Net income</strong><div class="flow-origin">Calculated automatically from the income statement</div></div>
+              <div class="flow-value" id="reNetIncome">$0</div>
+            </div>
+
+            <section class="statement-section" style="margin-top:8px">
+              <div class="section-label"><span>Dividends</span><small>Distributions, not expenses</small></div>
+              <div class="drop-zone" data-zone-id="re-dividends" tabindex="0" role="group" aria-label="Dividend drop zone"><div class="zone-items"></div></div>
+            </section>
+
+            <div class="statement-totals">
+              <div class="total-row"><strong>Beginning retained earnings</strong><span class="value" id="beginningRE">$0</span></div>
+              <div class="total-row"><strong>Add: Net income</strong><span class="value" id="reNetIncomeTotal">$0</span></div>
+              <div class="total-row"><strong>Less: Dividends</strong><span class="value" id="totalDividends">$0</span></div>
+              <div class="total-row final"><strong>Ending retained earnings</strong><span class="value" id="endingRE">$0</span></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="paper-panel statement-panel balance-panel" data-statement-step="2" aria-labelledby="balanceTitle" aria-hidden="true">
+          <div class="statement-heading">
+            <div class="module-code">GL Reporting · Form BS-03 · Balance verification</div>
+            <h2 id="balanceTitle">SAK Corporation — Balance Sheet</h2>
+            <p>January 31, 20X1</p>
+            <div class="formula-chip">Assets = Liabilities + Stockholders’ Equity</div>
+          </div>
+          <div class="statement-scroll">
+            <div class="carry-forward" aria-label="Ending retained earnings carried forward from the statement of retained earnings">
+              <div class="carry-arrow" aria-hidden="true">→</div>
+              <div class="carry-copy"><strong>Ending retained earnings carried forward</strong><span>Calculated by the completed retained earnings statement—not entered again</span></div>
+              <div class="carry-amount" id="bsCarryAmount">$0</div>
+            </div>
+            <section class="statement-section">
+              <div class="section-label"><span>Current assets</span><small>Expected within one year</small></div>
+              <div class="drop-zone" data-zone-id="bs-current-assets" tabindex="0" role="group" aria-label="Current assets drop zone"><div class="zone-items"></div></div>
+            </section>
+
+            <section class="statement-section">
+              <div class="section-label"><span>Property, plant &amp; equipment</span><small>Include related contra-assets</small></div>
+              <div class="drop-zone" data-zone-id="bs-ppe" tabindex="0" role="group" aria-label="Property plant and equipment drop zone"><div class="zone-items"></div></div>
+            </section>
+
+            <section class="statement-section">
+              <div class="section-label"><span>Current liabilities</span><small>Obligations due within one year</small></div>
+              <div class="drop-zone" data-zone-id="bs-current-liabilities" tabindex="0" role="group" aria-label="Current liabilities drop zone"><div class="zone-items"></div></div>
+            </section>
+
+            <section class="statement-section">
+              <div class="section-label"><span>Long-term liabilities</span><small>No accounts in this case</small></div>
+              <div class="drop-zone" data-zone-id="bs-long-term-liabilities" tabindex="0" role="group" aria-label="Long-term liabilities drop zone"><div class="zone-items"></div></div>
+            </section>
+
+            <section class="statement-section">
+              <div class="section-label"><span>Stockholders’ equity</span><small>Contributed capital and retained capital</small></div>
+              <div class="drop-zone" data-zone-id="bs-equity" tabindex="0" role="group" aria-label="Stockholders equity drop zone"><div class="zone-items"></div></div>
+            </section>
+
+            <div class="flow-line">
+              <div><strong>Ending retained earnings</strong><div class="flow-origin">Carried forward automatically from the preceding statement</div></div>
+              <div class="flow-value" id="bsEndingRE">$0</div>
+            </div>
+
+            <div class="statement-totals">
+              <div class="total-row"><strong>Total assets</strong><span class="value" id="totalAssets">$0</span></div>
+              <div class="total-row"><strong>Total liabilities</strong><span class="value" id="totalLiabilities">$0</span></div>
+              <div class="total-row"><strong>Total stockholders’ equity</strong><span class="value" id="totalEquity">$0</span></div>
+              <div class="total-row final"><strong>Total liabilities + equity</strong><span class="value" id="totalLiabilitiesEquity">$0</span></div>
+            </div>
+
+            <div class="balance-check">
+              <div class="balance-equation"><span id="assetsEquation">Assets: $0</span><span id="leEquation">Liabilities + Equity: $0</span></div>
+              <div class="balance-status" id="balanceStatus">Place accounts to test the accounting equation.</div>
+            </div>
+          </div>
+        </article>
+
+        <div class="stage-actions" aria-label="Statement navigation">
+          <button class="tool-button" id="backStepButton" type="button" disabled>← Previous statement</button>
+          <div class="stage-status" id="stageStatus" aria-live="polite">
+            <strong>Step 1 of 3 · Income Statement</strong>
+            <span>Classify revenues and expenses to calculate net income.</span>
+          </div>
+          <button class="tool-button primary" id="nextStepButton" type="button">Check &amp; continue to retained earnings</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div id="dragGhostHost"></div>
+
+  <div class="overlay" id="reviewOverlay" role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
+    <div class="dialog">
+      <div class="dialog-header">
+        <h2 id="reviewTitle">Statement review</h2>
+        <button class="icon-button" type="button" data-close-overlay="reviewOverlay" aria-label="Close review">×</button>
+      </div>
+      <div class="dialog-body" id="reviewBody"></div>
+      <div class="dialog-footer">
+        <button class="tool-button" type="button" data-close-overlay="reviewOverlay">Return to statements</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="explainOverlay" role="dialog" aria-modal="true" aria-labelledby="explainTitle">
+    <div class="dialog">
+      <div class="dialog-header">
+        <h2 id="explainTitle">How the statements connect</h2>
+        <button class="icon-button" type="button" data-close-overlay="explainOverlay" aria-label="Close explanation">×</button>
+      </div>
+      <div class="dialog-body">
+        <p>The adjusted trial balance is the source list. The statements are built in sequence because two calculated amounts move downstream.</p>
+        <div class="explain-flow">
+          <div class="explain-card">
+            <h3>1. Income statement</h3>
+            <p>Revenue and expense accounts produce net income. These are temporary accounts measuring the current period.</p>
+          </div>
+          <div class="explain-card">
+            <h3>2. Retained earnings</h3>
+            <p>Beginning retained earnings plus net income, less dividends, produces ending retained earnings.</p>
+          </div>
+          <div class="explain-card">
+            <h3>3. Balance sheet</h3>
+            <p>Assets, liabilities, contributed capital, treasury stock, and ending retained earnings complete the accounting equation.</p>
+          </div>
+        </div>
+        <div class="treatment-list">
+          <div class="treatment-item"><strong>Accumulated depreciation</strong> is a contra-asset. Place it with equipment; it reduces the PP&amp;E subtotal.</div>
+          <div class="treatment-item"><strong>Unearned revenue</strong> is a liability because the company still owes service to the customer.</div>
+          <div class="treatment-item"><strong>Dividends</strong> are distributions to owners, not expenses. They reduce retained earnings.</div>
+          <div class="treatment-item"><strong>Treasury stock</strong> is a contra-equity account. It reduces total stockholders’ equity.</div>
+          <div class="treatment-item"><strong>Retained earnings on the adjusted trial balance</strong> is the beginning balance in a pre-closing workflow. The period’s net income and dividends have not yet been closed into it.</div>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button class="tool-button primary" type="button" data-close-overlay="explainOverlay">Continue building</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'sak-financial-statement-builder-v1';
+
+      const accounts = [
+        { id: 'cash', no: 11, name: 'Cash', debit: 367200, credit: 0, expectedZone: 'bs-current-assets', required: true, sign: 1, reason: 'Cash is a current asset because it is available for immediate use.' },
+        { id: 'accounts-receivable', no: 12, name: 'Accounts receivable', debit: 75000, credit: 0, expectedZone: 'bs-current-assets', required: true, sign: 1, reason: 'Accounts receivable is a current asset representing amounts customers owe.' },
+        { id: 'supplies', no: 14, name: 'Supplies', debit: 2000, credit: 0, expectedZone: 'bs-current-assets', required: true, sign: 1, reason: 'Unused supplies are a current asset. Supplies consumed during the period belong in Supplies Expense.' },
+        { id: 'prepaid-rent', no: 15, name: 'Prepaid rent', debit: 12000, credit: 0, expectedZone: 'bs-current-assets', required: true, sign: 1, reason: 'Prepaid rent is a current asset because it represents future rental benefit.' },
+        { id: 'equipment', no: 18, name: 'Equipment', debit: 56500, credit: 0, expectedZone: 'bs-ppe', required: true, sign: 1, reason: 'Equipment is a long-lived operating asset reported in property, plant, and equipment.' },
+        { id: 'accumulated-depreciation', no: 19, name: 'Accumulated depreciation', debit: 0, credit: 700, expectedZone: 'bs-ppe', required: true, sign: -1, reason: 'Accumulated depreciation is a contra-asset. It is presented with equipment and deducted from it.' },
+        { id: 'accounts-payable', no: 21, name: 'Accounts payable', debit: 0, credit: 40000, expectedZone: 'bs-current-liabilities', required: true, sign: 1, reason: 'Accounts payable is a current liability owed to suppliers.' },
+        { id: 'salaries-payable', no: 22, name: 'Salaries payable', debit: 0, credit: 500, expectedZone: 'bs-current-liabilities', required: true, sign: 1, reason: 'Salaries payable is a current liability for wages incurred but not yet paid.' },
+        { id: 'unearned-revenue', no: 23, name: 'Unearned revenue', debit: 0, credit: 40000, expectedZone: 'bs-current-liabilities', required: true, sign: 1, reason: 'Unearned revenue is a liability: cash was received before the related service was earned.' },
+        { id: 'cash-dividends-payable', no: 29, name: 'Cash dividends payable', debit: 0, credit: 0, expectedZone: 'bs-current-liabilities', required: false, sign: 1, reason: 'A declared but unpaid dividend is a current liability. Its zero balance means it does not affect this case.' },
+        { id: 'common-stock', no: 31, name: 'Common stock', debit: 0, credit: 25000, expectedZone: 'bs-equity', required: true, sign: 1, reason: 'Common stock is contributed capital and appears in stockholders’ equity.' },
+        { id: 'apic-common', no: 32, name: 'Paid-in capital in excess of par — CS', debit: 0, credit: 135000, expectedZone: 'bs-equity', required: true, sign: 1, reason: 'Additional paid-in capital from common shares is contributed capital in stockholders’ equity.' },
+        { id: 'preferred-stock', no: 33, name: 'Preferred stock', debit: 0, credit: 100000, expectedZone: 'bs-equity', required: true, sign: 1, reason: 'Preferred stock is contributed capital and appears in stockholders’ equity.' },
+        { id: 'apic-preferred', no: 34, name: 'Paid-in capital in excess of par — PS', debit: 0, credit: 105000, expectedZone: 'bs-equity', required: true, sign: 1, reason: 'Additional paid-in capital from preferred shares is contributed capital in stockholders’ equity.' },
+        { id: 'apic-treasury', no: 35, name: 'Paid-in capital from sale of treasury stock', debit: 0, credit: 0, expectedZone: 'bs-equity', required: false, sign: 1, reason: 'This is an equity account. Its zero balance means it does not affect this case.' },
+        { id: 'retained-earnings', no: 36, name: 'Retained earnings', debit: 0, credit: 0, expectedZone: 're-beginning', required: true, sign: 1, reason: 'Before closing entries, the adjusted trial balance carries the beginning retained earnings balance.' },
+        { id: 'treasury-stock', no: 37, name: 'Treasury stock', debit: 20000, credit: 0, expectedZone: 'bs-equity', required: true, sign: -1, reason: 'Treasury stock is contra-equity. It is reported as a deduction within stockholders’ equity.' },
+        { id: 'common-dividends', no: 38, name: 'Cash dividends — Common', debit: 8000, credit: 0, expectedZone: 're-dividends', required: true, sign: 1, reason: 'Dividends are distributions to stockholders. They reduce retained earnings rather than net income.' },
+        { id: 'preferred-dividends', no: 39, name: 'Cash dividends — Preferred', debit: 2000, credit: 0, expectedZone: 're-dividends', required: true, sign: 1, reason: 'Dividends are distributions to stockholders. They reduce retained earnings rather than net income.' },
+        { id: 'consulting-revenue', no: 41, name: 'Consulting revenue', debit: 0, credit: 122000, expectedZone: 'is-revenue', required: true, sign: 1, reason: 'Consulting revenue is earned during the period and belongs on the income statement.' },
+        { id: 'salary-expense', no: 51, name: 'Salary expense', debit: 3500, credit: 0, expectedZone: 'is-expenses', required: true, sign: 1, reason: 'Salary expense is a current-period cost and belongs on the income statement.' },
+        { id: 'rent-expense', no: 52, name: 'Rent expense', debit: 6000, credit: 0, expectedZone: 'is-expenses', required: true, sign: 1, reason: 'Rent expense is a current-period cost and belongs on the income statement.' },
+        { id: 'supplies-expense', no: 53, name: 'Supplies expense', debit: 1000, credit: 0, expectedZone: 'is-expenses', required: true, sign: 1, reason: 'Supplies expense reports supplies consumed during the period.' },
+        { id: 'depreciation-expense', no: 54, name: 'Depreciation expense', debit: 700, credit: 0, expectedZone: 'is-expenses', required: true, sign: 1, reason: 'Depreciation expense is the current period’s allocation of equipment cost.' },
+        { id: 'advertising-expense', no: 55, name: 'Advertising expense', debit: 13500, credit: 0, expectedZone: 'is-expenses', required: true, sign: 1, reason: 'Advertising expense is a current-period operating cost.' },
+        { id: 'utilities-expense', no: 56, name: 'Utilities expense', debit: 800, credit: 0, expectedZone: 'is-expenses', required: true, sign: 1, reason: 'Utilities expense is a current-period operating cost.' },
+        { id: 'misc-expense', no: 59, name: 'Miscellaneous expense', debit: 0, credit: 0, expectedZone: 'is-expenses', required: false, sign: 1, reason: 'Miscellaneous expense belongs on the income statement, although its zero balance does not affect this case.' }
+      ];
+
+      const accountById = new Map(accounts.map(account => [account.id, account]));
+
+      const zones = {
+        'is-revenue': { name: 'Income statement — Revenues', statement: 'Income Statement' },
+        'is-expenses': { name: 'Income statement — Expenses', statement: 'Income Statement' },
+        're-beginning': { name: 'Statement of retained earnings — Beginning retained earnings', statement: 'Statement of Retained Earnings' },
+        're-dividends': { name: 'Statement of retained earnings — Dividends', statement: 'Statement of Retained Earnings' },
+        'bs-current-assets': { name: 'Balance sheet — Current assets', statement: 'Balance Sheet' },
+        'bs-ppe': { name: 'Balance sheet — Property, plant & equipment', statement: 'Balance Sheet' },
+        'bs-current-liabilities': { name: 'Balance sheet — Current liabilities', statement: 'Balance Sheet' },
+        'bs-long-term-liabilities': { name: 'Balance sheet — Long-term liabilities', statement: 'Balance Sheet' },
+        'bs-equity': { name: 'Balance sheet — Stockholders’ equity', statement: 'Balance Sheet' }
+      };
+
+      const steps = [
+        {
+          id: 'income',
+          name: 'Income Statement',
+          workflowLabel: 'Income Statement',
+          zones: ['is-revenue', 'is-expenses'],
+          purpose: 'Classify revenues and expenses to calculate net income.',
+          checkLabel: 'Check income statement',
+          actionLabel: 'Check & continue to retained earnings'
+        },
+        {
+          id: 'retained',
+          name: 'Statement of Retained Earnings',
+          workflowLabel: 'Retained Earnings',
+          zones: ['re-beginning', 're-dividends'],
+          purpose: 'Use beginning retained earnings, net income, and dividends to calculate ending retained earnings.',
+          checkLabel: 'Check retained earnings',
+          actionLabel: 'Check & continue to balance sheet'
+        },
+        {
+          id: 'balance',
+          name: 'Balance Sheet',
+          workflowLabel: 'Balance Sheet',
+          zones: ['bs-current-assets', 'bs-ppe', 'bs-current-liabilities', 'bs-long-term-liabilities', 'bs-equity'],
+          purpose: 'Classify assets, liabilities, and equity, then test the accounting equation.',
+          checkLabel: 'Check all statements',
+          actionLabel: 'Check all statements'
+        }
+      ];
+
+      const requiredAccounts = accounts.filter(account => account.required);
+      const expected = {
+        revenue: 122000,
+        expenses: 25500,
+        netIncome: 96500,
+        dividends: 10000,
+        endingRE: 86500,
+        assets: 512000,
+        liabilities: 80500,
+        equity: 431500,
+        liabilitiesEquity: 512000
+      };
+
+      const state = {
+        mode: 'guided',
+        placements: {},
+        selectedId: null,
+        showZero: true,
+        activeStep: 0,
+        unlockedStep: 0,
+        history: []
+      };
+
+      let toastTimer = null;
+      let pointerState = null;
+
+      const els = {
+        trialRows: document.getElementById('trialRows'),
+        trialDebitTotal: document.getElementById('trialDebitTotal'),
+        trialCreditTotal: document.getElementById('trialCreditTotal'),
+        selectionNote: document.getElementById('selectionNote'),
+        progressFill: document.getElementById('progressFill'),
+        progressLabel: document.getElementById('progressLabel'),
+        flowMessage: document.getElementById('flowMessage'),
+        undoButton: document.getElementById('undoButton'),
+        checkButton: document.getElementById('checkButton'),
+        backStepButton: document.getElementById('backStepButton'),
+        nextStepButton: document.getElementById('nextStepButton'),
+        stageStatus: document.getElementById('stageStatus'),
+        showZeroToggle: document.getElementById('showZeroToggle'),
+        toast: document.getElementById('toast'),
+        reviewBody: document.getElementById('reviewBody'),
+        dragGhostHost: document.getElementById('dragGhostHost')
+      };
+
+      function money(value) {
+        const sign = value < 0 ? '-' : '';
+        return `${sign}$${Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+      }
+
+      function amountOf(account) {
+        return account.debit || account.credit || 0;
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#039;');
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            mode: state.mode,
+            placements: state.placements,
+            showZero: state.showZero,
+            activeStep: state.activeStep,
+            unlockedStep: state.unlockedStep
+          }));
+        } catch (_) {}
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (saved && (saved.mode === 'guided' || saved.mode === 'assessment')) state.mode = saved.mode;
+          if (saved && saved.placements && typeof saved.placements === 'object') {
+            for (const [accountId, zoneId] of Object.entries(saved.placements)) {
+              if (accountById.has(accountId) && zones[zoneId]) state.placements[accountId] = zoneId;
+            }
+          }
+          if (saved && typeof saved.showZero === 'boolean') state.showZero = saved.showZero;
+          let inferredUnlocked = 0;
+          if (evaluateStep(0).complete) inferredUnlocked = 1;
+          if (inferredUnlocked === 1 && evaluateStep(1).complete) inferredUnlocked = 2;
+          const savedUnlocked = Number.isInteger(saved.unlockedStep) ? saved.unlockedStep : inferredUnlocked;
+          state.unlockedStep = Math.max(0, Math.min(2, Math.max(savedUnlocked, inferredUnlocked)));
+          const savedActive = Number.isInteger(saved.activeStep) ? saved.activeStep : inferredUnlocked;
+          state.activeStep = Math.max(0, Math.min(state.unlockedStep, savedActive));
+        } catch (_) {}
+      }
+
+      function stepForZone(zoneId) {
+        return steps.findIndex(step => step.zones.includes(zoneId));
+      }
+
+      function stepForAccount(account) {
+        return stepForZone(account.expectedZone);
+      }
+
+      function pushHistory() {
+        state.history.push(JSON.stringify(state.placements));
+        if (state.history.length > 60) state.history.shift();
+      }
+
+      function setMode(mode) {
+        if (!['guided', 'assessment'].includes(mode)) return;
+        state.mode = mode;
+        document.querySelectorAll('[data-mode]').forEach(button => {
+          button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+        });
+        const step = steps[state.activeStep];
+        els.flowMessage.textContent = mode === 'guided'
+          ? `${step.name}: guided mode identifies accounts used now and explains incorrect placements.`
+          : `${step.name}: assessment mode accepts placements without hints. Check this statement when ready.`;
+        saveState();
+      }
+
+      function renderTrialRows() {
+        const visibleAccounts = accounts.filter(account => state.showZero || amountOf(account) !== 0 || account.required);
+        els.trialRows.innerHTML = visibleAccounts.map(account => {
+          const placedZone = state.placements[account.id];
+          const placed = Boolean(placedZone);
+          const selected = state.selectedId === account.id;
+          const optionalZero = amountOf(account) === 0 && !account.required;
+          const title = placed ? `Placed in ${zones[placedZone].name}` : 'Not yet placed';
+          const accountStep = stepForAccount(account);
+          const guidedStageClass = state.mode === 'guided'
+            ? (accountStep === state.activeStep ? 'current-stage-account' : 'other-stage-account')
+            : '';
+          const placedOtherStage = placed && stepForZone(placedZone) !== state.activeStep;
+          return `
+            <div class="tb-row draggable ${placed ? 'placed' : ''} ${selected ? 'selected' : ''} ${optionalZero ? 'optional-zero' : ''} ${guidedStageClass} ${placedOtherStage ? 'placed-other-stage' : ''}"
+                 data-account-id="${account.id}" tabindex="0" role="button"
+                 aria-label="${escapeHtml(account.name)}, account ${account.no}, debit ${money(account.debit)}, credit ${money(account.credit)}. ${escapeHtml(title)}">
+              <div class="drag-handle" aria-hidden="true">⋮⋮</div>
+              <div class="acct-name" title="${escapeHtml(title)}"><span class="status-dot"></span><span class="acct-name-text">${escapeHtml(account.name)}</span></div>
+              <div class="acct-no">${account.no}</div>
+              <div class="amount-cell">${account.debit ? money(account.debit).replace('$','') : (account.debit === 0 && account.credit === 0 ? '0' : '')}</div>
+              <div class="amount-cell">${account.credit ? money(account.credit).replace('$','') : (account.debit === 0 && account.credit === 0 ? '0' : '')}</div>
+            </div>`;
+        }).join('');
+      }
+
+      function renderZones() {
+        document.querySelectorAll('.drop-zone').forEach(zoneEl => {
+          const zoneId = zoneEl.dataset.zoneId;
+          const itemHost = zoneEl.querySelector('.zone-items');
+          const ids = accounts.filter(account => state.placements[account.id] === zoneId).map(account => account.id);
+          if (!ids.length) {
+            itemHost.innerHTML = `<div class="zone-empty">No accounts placed</div>`;
+          } else {
+            itemHost.innerHTML = ids.map(id => {
+            const account = accountById.get(id);
+            const signed = amountOf(account) * account.sign;
+            const selected = state.selectedId === id;
+            return `
+              <div class="statement-line draggable ${selected ? 'selected' : ''}" data-account-id="${id}" tabindex="0" role="button"
+                   aria-label="${escapeHtml(account.name)}, ${money(signed)}. Drag to move or use remove button.">
+                <span class="statement-account-name">${escapeHtml(account.name)}</span>
+                <span class="line-amount">${money(signed)}</span>
+                <button class="remove-placement" type="button" data-remove-id="${id}" aria-label="Remove ${escapeHtml(account.name)} from this statement">×</button>
+              </div>`;
+            }).join('');
+          }
+
+          let pad = zoneEl.querySelector('.zone-drop-pad');
+          if (!pad) {
+            pad = document.createElement('div');
+            pad.className = 'zone-drop-pad';
+            pad.setAttribute('role', 'button');
+            pad.setAttribute('tabindex', '-1');
+            zoneEl.appendChild(pad);
+          }
+          pad.textContent = state.selectedId ? 'Place selected account here' : 'Drop account here';
+        });
+      }
+
+      function sumZone(zoneId, applySign = false) {
+        return accounts.reduce((sum, account) => {
+          if (state.placements[account.id] !== zoneId) return sum;
+          const amount = amountOf(account);
+          return sum + (applySign ? amount * account.sign : amount);
+        }, 0);
+      }
+
+      function calculate() {
+        const revenue = sumZone('is-revenue');
+        const expenses = sumZone('is-expenses');
+        const netIncome = revenue - expenses;
+        const beginningRE = sumZone('re-beginning');
+        const dividends = sumZone('re-dividends');
+        const endingRE = beginningRE + netIncome - dividends;
+        const currentAssets = sumZone('bs-current-assets', true);
+        const ppe = sumZone('bs-ppe', true);
+        const assets = currentAssets + ppe;
+        const currentLiabilities = sumZone('bs-current-liabilities', true);
+        const longTermLiabilities = sumZone('bs-long-term-liabilities', true);
+        const liabilities = currentLiabilities + longTermLiabilities;
+        const contributedAndContraEquity = sumZone('bs-equity', true);
+        const equity = contributedAndContraEquity + endingRE;
+        const liabilitiesEquity = liabilities + equity;
+        return { revenue, expenses, netIncome, beginningRE, dividends, endingRE, currentAssets, ppe, assets, currentLiabilities, longTermLiabilities, liabilities, contributedAndContraEquity, equity, liabilitiesEquity };
+      }
+
+      function evaluateStep(stepIndex) {
+        const step = steps[stepIndex];
+        const stepAccounts = requiredAccounts.filter(account => step.zones.includes(account.expectedZone));
+        const issues = [];
+        let correct = 0;
+
+        for (const account of stepAccounts) {
+          const actualZone = state.placements[account.id];
+          if (!actualZone) {
+            issues.push(`<strong>${escapeHtml(account.name)}</strong> has not been placed.`);
+          } else if (actualZone !== account.expectedZone) {
+            issues.push(`<strong>${escapeHtml(account.name)}</strong> is not in the correct section. ${escapeHtml(account.reason)}`);
+          } else {
+            correct += 1;
+          }
+        }
+
+        for (const account of accounts) {
+          const actualZone = state.placements[account.id];
+          if (actualZone && step.zones.includes(actualZone) && actualZone !== account.expectedZone && !stepAccounts.includes(account)) {
+            issues.push(`<strong>${escapeHtml(account.name)}</strong> does not belong on this statement. ${escapeHtml(account.reason)}`);
+          }
+        }
+
+        const calc = calculate();
+        let calculationCorrect = false;
+        if (stepIndex === 0) {
+          calculationCorrect = calc.netIncome === expected.netIncome;
+          if (!calculationCorrect) issues.push(`The current net income is <strong>${money(calc.netIncome)}</strong>; review the revenue and expense classifications.`);
+        } else if (stepIndex === 1) {
+          calculationCorrect = calc.endingRE === expected.endingRE;
+          if (!calculationCorrect) issues.push(`The current ending retained earnings is <strong>${money(calc.endingRE)}</strong>; review the linked net income, beginning balance, and dividends.`);
+        } else {
+          calculationCorrect = calc.assets === expected.assets && calc.liabilitiesEquity === expected.liabilitiesEquity && calc.assets === calc.liabilitiesEquity;
+          if (!calculationCorrect) issues.push(`The balance sheet is not complete and balanced at <strong>${money(expected.assets)}</strong>.`);
+        }
+
+        return { complete: issues.length === 0 && calculationCorrect, correct, total: stepAccounts.length, issues, calc };
+      }
+
+      function setText(id, value) {
+        document.getElementById(id).textContent = value;
+      }
+
+      function renderTotals() {
+        const debitTotal = accounts.reduce((sum, account) => sum + account.debit, 0);
+        const creditTotal = accounts.reduce((sum, account) => sum + account.credit, 0);
+        els.trialDebitTotal.textContent = money(debitTotal);
+        els.trialCreditTotal.textContent = money(creditTotal);
+
+        const calc = calculate();
+        setText('totalRevenue', money(calc.revenue));
+        setText('totalExpenses', money(calc.expenses));
+        setText('netIncome', money(calc.netIncome));
+
+        setText('reNetIncome', money(calc.netIncome));
+        setText('reCarryAmount', money(calc.netIncome));
+        setText('reNetIncomeTotal', money(calc.netIncome));
+        setText('beginningRE', money(calc.beginningRE));
+        setText('totalDividends', money(calc.dividends));
+        setText('endingRE', money(calc.endingRE));
+        setText('bsEndingRE', money(calc.endingRE));
+        setText('bsCarryAmount', money(calc.endingRE));
+        setText('totalAssets', money(calc.assets));
+        setText('totalLiabilities', money(calc.liabilities));
+        setText('totalEquity', money(calc.equity));
+        setText('totalLiabilitiesEquity', money(calc.liabilitiesEquity));
+        setText('assetsEquation', `Assets: ${money(calc.assets)}`);
+        setText('leEquation', `Liabilities + Equity: ${money(calc.liabilitiesEquity)}`);
+
+        const status = document.getElementById('balanceStatus');
+        const placedCount = requiredAccounts.filter(account => state.placements[account.id]).length;
+        if (placedCount === 0) {
+          status.className = 'balance-status';
+          status.textContent = 'Place accounts to test the accounting equation.';
+        } else {
+          const difference = calc.assets - calc.liabilitiesEquity;
+          status.className = `balance-status ${difference === 0 ? 'good' : 'bad'}`;
+          status.textContent = difference === 0
+            ? 'Balanced: the accounting equation currently holds.'
+            : `Out of balance by ${money(Math.abs(difference))}.`;
+        }
+      }
+
+      function renderProgress() {
+        const step = steps[state.activeStep];
+        const stepAccounts = requiredAccounts.filter(account => step.zones.includes(account.expectedZone));
+        const placed = stepAccounts.filter(account => state.placements[account.id]).length;
+        const percent = Math.round((placed / stepAccounts.length) * 100);
+        els.progressFill.style.width = `${percent}%`;
+        els.progressLabel.textContent = `${placed} of ${stepAccounts.length} placed`;
+        els.undoButton.disabled = state.history.length === 0;
+      }
+
+      function renderSelection() {
+        const account = state.selectedId ? accountById.get(state.selectedId) : null;
+        els.selectionNote.textContent = account ? `Selected: ${account.name}` : 'No account selected';
+        document.querySelectorAll('.statement-panel.active .drop-zone').forEach(zone => zone.classList.toggle('selected-target', Boolean(account)));
+      }
+
+      function renderStatementStage() {
+        document.querySelectorAll('[data-statement-step]').forEach(panel => {
+          const active = Number(panel.dataset.statementStep) === state.activeStep;
+          panel.classList.toggle('active', active);
+          panel.setAttribute('aria-hidden', String(!active));
+        });
+
+        document.querySelectorAll('[data-step]').forEach(button => {
+          const index = Number(button.dataset.step);
+          const locked = index > state.unlockedStep;
+          const complete = evaluateStep(index).complete;
+          const needsReview = index < state.unlockedStep && !complete;
+          button.disabled = locked;
+          button.classList.toggle('active', index === state.activeStep);
+          button.classList.toggle('complete', complete);
+          button.classList.toggle('needs-review', needsReview);
+          button.textContent = `${steps[index].workflowLabel}${complete ? ' ✓' : locked ? ' 🔒' : needsReview ? ' !' : ''}`;
+          if (index === state.activeStep) button.setAttribute('aria-current', 'step');
+          else button.removeAttribute('aria-current');
+        });
+
+        const step = steps[state.activeStep];
+        const priorNeedsReview = steps.slice(0, state.activeStep).some((_, index) => !evaluateStep(index).complete);
+        els.backStepButton.disabled = state.activeStep === 0;
+        els.checkButton.textContent = step.checkLabel;
+        els.nextStepButton.textContent = step.actionLabel;
+        els.stageStatus.innerHTML = `
+          <strong>Step ${state.activeStep + 1} of 3 · ${escapeHtml(step.name)}</strong>
+          <span>${priorNeedsReview ? 'An earlier statement changed and needs review before final completion.' : escapeHtml(step.purpose)}</span>`;
+      }
+
+      function renderAll() {
+        renderTrialRows();
+        renderZones();
+        renderTotals();
+        renderProgress();
+        renderSelection();
+        renderStatementStage();
+        els.showZeroToggle.checked = state.showZero;
+        setMode(state.mode);
+      }
+
+      function showToast(message, type = '') {
+        clearTimeout(toastTimer);
+        els.toast.textContent = message;
+        els.toast.className = `toast show ${type}`.trim();
+        toastTimer = setTimeout(() => { els.toast.className = 'toast'; }, 3300);
+      }
+
+      function goToStep(stepIndex) {
+        if (!Number.isInteger(stepIndex) || stepIndex < 0 || stepIndex > state.unlockedStep || stepIndex > 2) return;
+        state.activeStep = stepIndex;
+        state.selectedId = null;
+        saveState();
+        renderAll();
+      }
+
+      function showStepIssues(result) {
+        document.getElementById('reviewTitle').textContent = `${steps[state.activeStep].name} check`;
+        els.reviewBody.innerHTML = `
+          <div class="review-grid">
+            <div class="review-card"><div class="metric">${result.correct}/${result.total}</div><div class="label">Correct placements</div></div>
+            <div class="review-card"><div class="metric">${result.issues.length}</div><div class="label">Issues remaining</div></div>
+          </div>
+          <div class="review-result error">Complete this statement before moving to the next one.</div>
+          <ol class="issue-list">${result.issues.map(issue => `<li>${issue}</li>`).join('')}</ol>`;
+        openOverlay('reviewOverlay');
+      }
+
+      function checkCurrentStep() {
+        const stepIndex = state.activeStep;
+        const result = evaluateStep(stepIndex);
+
+        if (stepIndex === 2) {
+          buildReview();
+          return;
+        }
+
+        if (!result.complete) {
+          showStepIssues(result);
+          return;
+        }
+
+        state.unlockedStep = Math.max(state.unlockedStep, stepIndex + 1);
+        state.activeStep = stepIndex + 1;
+        state.selectedId = null;
+        saveState();
+        renderAll();
+
+        const message = stepIndex === 0
+          ? `Income statement complete. Net income of ${money(result.calc.netIncome)} carries forward into retained earnings.`
+          : `Retained earnings statement complete. Ending retained earnings of ${money(result.calc.endingRE)} carries forward into equity.`;
+        showToast(message, 'success');
+      }
+
+      function selectAccount(accountId) {
+        if (!accountById.has(accountId)) return;
+        state.selectedId = state.selectedId === accountId ? null : accountId;
+        renderAll();
+        if (state.selectedId) {
+          const account = accountById.get(state.selectedId);
+          if (state.mode === 'guided' && stepForAccount(account) !== state.activeStep) {
+            const direction = stepForAccount(account) < state.activeStep ? 'an earlier statement' : 'a later statement';
+            els.flowMessage.textContent = `${account.name} is used on ${direction}. Keep it in its correct statement.`;
+          } else {
+            els.flowMessage.textContent = `Selected ${account.name}. Click a section in the active statement or drag the row.`;
+          }
+        }
+      }
+
+      function accountingFeedback(account, attemptedZone) {
+        const expectedZone = zones[account.expectedZone];
+        const attempted = zones[attemptedZone];
+        if (!attempted) return account.reason;
+        return `${account.name} does not belong in ${attempted.name}. ${account.reason} Correct destination: ${expectedZone.name}.`;
+      }
+
+      function placeAccount(accountId, zoneId) {
+        const account = accountById.get(accountId);
+        if (!account || !zones[zoneId]) return;
+        if (stepForZone(zoneId) !== state.activeStep) return;
+
+        if (state.mode === 'guided' && account.expectedZone !== zoneId) {
+          showToast(accountingFeedback(account, zoneId), 'error');
+          return;
+        }
+
+        if (state.placements[accountId] === zoneId) {
+          state.selectedId = null;
+          renderAll();
+          return;
+        }
+
+        pushHistory();
+        state.placements[accountId] = zoneId;
+        state.selectedId = null;
+        saveState();
+        renderAll();
+
+        if (state.mode === 'guided') {
+          showToast(`${account.name} placed in ${zones[zoneId].name}. ${account.reason}`, 'success');
+        } else {
+          showToast(`${account.name} placed.`, '');
+        }
+      }
+
+      function removePlacement(accountId) {
+        if (!state.placements[accountId]) return;
+        const account = accountById.get(accountId);
+        pushHistory();
+        delete state.placements[accountId];
+        if (state.selectedId === accountId) state.selectedId = null;
+        saveState();
+        renderAll();
+        showToast(`${account.name} returned to the trial balance.`, 'warning');
+      }
+
+      function undo() {
+        if (!state.history.length) return;
+        const snapshot = state.history.pop();
+        try { state.placements = JSON.parse(snapshot); } catch (_) { state.placements = {}; }
+        let inferredUnlocked = 0;
+        if (evaluateStep(0).complete) inferredUnlocked = 1;
+        if (inferredUnlocked === 1 && evaluateStep(1).complete) inferredUnlocked = 2;
+        state.unlockedStep = Math.max(state.unlockedStep, inferredUnlocked);
+        state.selectedId = null;
+        saveState();
+        renderAll();
+        showToast('Last placement change undone.', '');
+      }
+
+      function reset() {
+        if (Object.keys(state.placements).length && !window.confirm('Remove every account from the statements and restart this case?')) return;
+        pushHistory();
+        state.placements = {};
+        state.selectedId = null;
+        state.activeStep = 0;
+        state.unlockedStep = 0;
+        saveState();
+        renderAll();
+        showToast('Case reset.', 'warning');
+      }
+
+      function buildReview() {
+        const issues = [];
+        let correct = 0;
+        let incorrectPlaced = 0;
+
+        for (const account of requiredAccounts) {
+          const actualZone = state.placements[account.id];
+          if (!actualZone) {
+            issues.push(`<strong>${escapeHtml(account.name)}</strong> has not been placed. Expected: ${escapeHtml(zones[account.expectedZone].name)}.`);
+          } else if (actualZone !== account.expectedZone) {
+            incorrectPlaced += 1;
+            issues.push(`<strong>${escapeHtml(account.name)}</strong> is in ${escapeHtml(zones[actualZone].name)}. ${escapeHtml(account.reason)}`);
+          } else {
+            correct += 1;
+          }
+        }
+
+        for (const account of accounts.filter(item => !item.required && state.placements[item.id])) {
+          const actualZone = state.placements[account.id];
+          if (actualZone !== account.expectedZone) {
+            incorrectPlaced += 1;
+            issues.push(`<strong>${escapeHtml(account.name)}</strong> is optional because its balance is zero, but its current classification is incorrect. ${escapeHtml(account.reason)}`);
+          }
+        }
+
+        const calc = calculate();
+        const netIncomeCorrect = calc.netIncome === expected.netIncome;
+        const endingRECorrect = calc.endingRE === expected.endingRE;
+        const assetsCorrect = calc.assets === expected.assets;
+        const liabilitiesEquityCorrect = calc.liabilitiesEquity === expected.liabilitiesEquity;
+        const balanced = calc.assets === calc.liabilitiesEquity;
+        const calculationScore = [netIncomeCorrect, endingRECorrect, assetsCorrect && liabilitiesEquityCorrect && balanced].filter(Boolean).length;
+
+        if (!netIncomeCorrect) issues.push(`<strong>Net income is ${money(calc.netIncome)}</strong>; the completed income statement should produce ${money(expected.netIncome)}.`);
+        if (!endingRECorrect) issues.push(`<strong>Ending retained earnings is ${money(calc.endingRE)}</strong>; the correct linked amount is ${money(expected.endingRE)}.`);
+        if (!assetsCorrect) issues.push(`<strong>Total assets are ${money(calc.assets)}</strong>; the correct total is ${money(expected.assets)}.`);
+        if (!liabilitiesEquityCorrect) issues.push(`<strong>Liabilities plus equity are ${money(calc.liabilitiesEquity)}</strong>; the correct total is ${money(expected.liabilitiesEquity)}.`);
+        if (!balanced) issues.push(`<strong>The balance sheet is out of balance by ${money(Math.abs(calc.assets - calc.liabilitiesEquity))}.</strong>`);
+
+        const placedRequired = requiredAccounts.filter(account => state.placements[account.id]).length;
+        const completeAndCorrect = correct === requiredAccounts.length && calculationScore === 3 && issues.length === 0;
+        const classificationPercent = Math.round((correct / requiredAccounts.length) * 100);
+
+        const resultMessage = completeAndCorrect
+          ? 'All required accounts are correctly classified, the linked calculations are correct, and the balance sheet balances.'
+          : `${issues.length} issue${issues.length === 1 ? '' : 's'} remain. Fix the classification errors first; the linked calculations will then repair themselves.`;
+
+        document.getElementById('reviewTitle').textContent = 'Final statement review';
+        els.reviewBody.innerHTML = `
+          <div class="review-grid">
+            <div class="review-card"><div class="metric">${correct}/${requiredAccounts.length}</div><div class="label">Correct placements</div></div>
+            <div class="review-card"><div class="metric">${classificationPercent}%</div><div class="label">Classification accuracy</div></div>
+            <div class="review-card"><div class="metric">${calculationScore}/3</div><div class="label">Linked calculations</div></div>
+            <div class="review-card"><div class="metric">${balanced ? 'Yes' : 'No'}</div><div class="label">Balance sheet balances</div></div>
+          </div>
+          <div class="review-result ${completeAndCorrect ? 'success' : 'error'}">${escapeHtml(resultMessage)}</div>
+          ${issues.length ? `<ol class="issue-list">${issues.map(issue => `<li>${issue}</li>`).join('')}</ol>` : '<p>No corrections are required.</p>'}
+          <p><strong>Current calculated flow:</strong> Net income ${money(calc.netIncome)} → Ending retained earnings ${money(calc.endingRE)} → Total equity ${money(calc.equity)}.</p>
+          <p><strong>Placement status:</strong> ${placedRequired} of ${requiredAccounts.length} required accounts are currently placed; ${incorrectPlaced} placed account${incorrectPlaced === 1 ? '' : 's'} are in an incorrect section.</p>`;
+
+        openOverlay('reviewOverlay');
+      }
+
+      function openOverlay(id) {
+        const overlay = document.getElementById(id);
+        overlay.classList.add('open');
+        const focusTarget = overlay.querySelector('button');
+        if (focusTarget) focusTarget.focus();
+      }
+
+      function closeOverlay(id) {
+        document.getElementById(id).classList.remove('open');
+      }
+
+      function clearDragHighlights() {
+        document.querySelectorAll('.drop-zone').forEach(zone => zone.classList.remove('is-valid-target', 'is-open-target', 'is-hovered'));
+      }
+
+      function highlightDragTargets(account) {
+        clearDragHighlights();
+        if (state.mode === 'guided') {
+          const correct = document.querySelector(`.statement-panel.active .drop-zone[data-zone-id="${account.expectedZone}"]`);
+          if (correct) correct.classList.add('is-valid-target');
+        } else {
+          document.querySelectorAll('.statement-panel.active .drop-zone').forEach(zone => zone.classList.add('is-open-target'));
+        }
+      }
+
+      function startPointerDrag(event, card) {
+        const accountId = card.dataset.accountId;
+        const account = accountById.get(accountId);
+        if (!account) return;
+        pointerState.dragging = true;
+        pointerState.sourceEl = card;
+        card.classList.add('drag-origin');
+        highlightDragTargets(account);
+        els.dragGhostHost.innerHTML = `<div class="drag-ghost" id="dragGhost">${escapeHtml(account.name)} <span style="float:right">${money(amountOf(account) * account.sign)}</span></div>`;
+        moveGhost(event.clientX, event.clientY);
+      }
+
+      function moveGhost(x, y) {
+        const ghost = document.getElementById('dragGhost');
+        if (ghost) ghost.style.transform = `translate(${x + 12}px, ${y + 12}px)`;
+      }
+
+      function updateHoveredZone(x, y) {
+        document.querySelectorAll('.drop-zone.is-hovered').forEach(zone => zone.classList.remove('is-hovered'));
+        const element = document.elementFromPoint(x, y);
+        const zone = element ? element.closest('.drop-zone') : null;
+        pointerState.hoveredZone = zone ? zone.dataset.zoneId : null;
+        if (zone) zone.classList.add('is-hovered');
+      }
+
+      function endPointerDrag(event) {
+        const snapshot = pointerState;
+        pointerState = null;
+        if (snapshot.sourceEl) snapshot.sourceEl.classList.remove('drag-origin');
+        els.dragGhostHost.innerHTML = '';
+        clearDragHighlights();
+        if (snapshot.dragging && snapshot.hoveredZone) placeAccount(snapshot.accountId, snapshot.hoveredZone);
+        else if (!snapshot.dragging) selectAccount(snapshot.accountId);
+      }
+
+      document.addEventListener('pointerdown', event => {
+        if (event.button !== 0) return;
+        if (event.target.closest('.remove-placement')) return;
+        const card = event.target.closest('.draggable[data-account-id]');
+        if (!card) return;
+        if (event.pointerType !== 'mouse' && !event.target.closest('.drag-handle')) return;
+        pointerState = {
+          pointerId: event.pointerId,
+          accountId: card.dataset.accountId,
+          startX: event.clientX,
+          startY: event.clientY,
+          dragging: false,
+          sourceEl: card,
+          hoveredZone: null
+        };
+        try { card.setPointerCapture(event.pointerId); } catch (_) {}
+      });
+
+      document.addEventListener('pointermove', event => {
+        if (!pointerState || pointerState.pointerId !== event.pointerId) return;
+        const distance = Math.hypot(event.clientX - pointerState.startX, event.clientY - pointerState.startY);
+        if (!pointerState.dragging && distance > 6) startPointerDrag(event, pointerState.sourceEl);
+        if (pointerState.dragging) {
+          event.preventDefault();
+          moveGhost(event.clientX, event.clientY);
+          updateHoveredZone(event.clientX, event.clientY);
+        }
+      }, { passive: false });
+
+      document.addEventListener('pointerup', event => {
+        if (!pointerState || pointerState.pointerId !== event.pointerId) return;
+        endPointerDrag(event);
+      });
+
+      document.addEventListener('pointercancel', event => {
+        if (!pointerState || pointerState.pointerId !== event.pointerId) return;
+        const snapshot = pointerState;
+        pointerState = null;
+        if (snapshot.sourceEl) snapshot.sourceEl.classList.remove('drag-origin');
+        els.dragGhostHost.innerHTML = '';
+        clearDragHighlights();
+      });
+
+      document.addEventListener('click', event => {
+        const remove = event.target.closest('[data-remove-id]');
+        if (remove) {
+          event.stopPropagation();
+          removePlacement(remove.dataset.removeId);
+          return;
+        }
+
+        const zone = event.target.closest('.drop-zone');
+        const clickedPlacedLine = event.target.closest('.statement-line');
+        if (zone && state.selectedId && !clickedPlacedLine) {
+          placeAccount(state.selectedId, zone.dataset.zoneId);
+          return;
+        }
+
+        const close = event.target.closest('[data-close-overlay]');
+        if (close) closeOverlay(close.dataset.closeOverlay);
+      });
+
+      document.addEventListener('keydown', event => {
+        const card = event.target.closest('.draggable[data-account-id]');
+        if (card && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault();
+          selectAccount(card.dataset.accountId);
+          return;
+        }
+
+        const zone = event.target.closest('.drop-zone');
+        if (zone && state.selectedId && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault();
+          placeAccount(state.selectedId, zone.dataset.zoneId);
+          return;
+        }
+
+        if (event.key === 'Escape') {
+          state.selectedId = null;
+          renderAll();
+          document.querySelectorAll('.overlay.open').forEach(overlay => overlay.classList.remove('open'));
+        }
+      });
+
+      document.querySelectorAll('[data-mode]').forEach(button => {
+        button.addEventListener('click', () => {
+          setMode(button.dataset.mode);
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('[data-step]').forEach(button => {
+        button.addEventListener('click', () => goToStep(Number(button.dataset.step)));
+      });
+
+      document.getElementById('undoButton').addEventListener('click', undo);
+      document.getElementById('resetButton').addEventListener('click', reset);
+      els.checkButton.addEventListener('click', checkCurrentStep);
+      els.nextStepButton.addEventListener('click', checkCurrentStep);
+      els.backStepButton.addEventListener('click', () => goToStep(state.activeStep - 1));
+      document.getElementById('explainButton').addEventListener('click', () => openOverlay('explainOverlay'));
+      document.getElementById('printButton').addEventListener('click', () => window.print());
+      els.showZeroToggle.addEventListener('change', event => {
+        state.showZero = event.target.checked;
+        saveState();
+        renderAll();
+      });
+
+      document.querySelectorAll('.overlay').forEach(overlay => {
+        overlay.addEventListener('click', event => {
+          if (event.target === overlay) closeOverlay(overlay.id);
+        });
+      });
+
+      loadState();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
